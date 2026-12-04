@@ -1,4 +1,4 @@
-# paxc — the pax compiler
+# paxc: the pax compiler
 
 `paxc` compiles the **pax** DSL into [Power Automate](https://powerautomate.microsoft.com/) cloud flow definitions. Write terse, readable code; get the verbose `definition.json` that Power Automate expects. Companion interpreter `paxr` runs the same source locally for fast iteration.
 
@@ -8,13 +8,13 @@ A legacy-format package target lets you import compiled flows directly through t
 
 `paxc --decode <flow.json>` reads an exported PA flow JSON and writes a `.pax` source file plus a `pa/` folder. Variables, Compose, container actions (`if`/`foreach`/`until`/`switch`/`scope`), `on` error-path handlers, `terminate`, and PA expressions including the standard accessors (`triggerBody()`, `triggerOutputs()`, `parameters("X")`, `body("Foo")`, `iterationIndexes("Loop")`, etc.) and slash- or index-style path expressions (`triggerBody()?["body/email"]`, `arr?[0]`) all round-trip to pax source. PA action keys with characters outside pax's identifier rules (e.g. `Send_an_email_(V2)`) are normalized on decode and restored byte-for-byte on re-encode via `pa/flow.json.actionNameMap`.
 
-The division of labor is a file convention. Connector bodies, ParseJson, and any non-default trigger live in JSON files next to the source under a `pa/` folder; connectors (`OpenApiConnection`, `OpenApiConnectionWebhook`, `ParseJson`, and the rest) stay opaque as `pa <Name>` blocks pointing at those files. pax owns the programmable parts — variables, control flow, expressions — and the files own the PA-specific parts. Opaque connectors are the design endpoint, not a residual gap.
+The division of labor is a file convention. Connector bodies, ParseJson, and any non-default trigger live in JSON files next to the source under a `pa/` folder; connectors (`OpenApiConnection`, `OpenApiConnectionWebhook`, `ParseJson`, and the rest) stay opaque as `pa <Name>` blocks pointing at those files. pax owns the programmable parts (variables, control flow, expressions) and the files own the PA-specific parts. Opaque connectors are the design endpoint, not a residual gap.
 
 ## Why
 
 The Power Automate browser designer is slow and click-heavy. The underlying flow definition is JSON that's technically hand-editable but structured in ways that fight you: actions are a map keyed by name, dependencies are encoded as a `runAfter` graph, and expressions live inside escaped strings. pax is a small DSL that turns all of that into source code you can actually read and maintain, and `paxc` is the compiler that emits the JSON.
 
-There is a second reason, and it has turned out to be the stronger one. Power Automate has no authoring API. An AI agent asked to build a flow cannot build one; the best it can manage is talking a person through the designer click by click, which is miserable at both ends and scales to nothing. A flow that is a text file dissolves that problem — an agent can write it, read it back, diff it, refactor it and compile it — and `paxc --decode` turns a flow that is already deployed into source, so the starting point can be what exists rather than nothing. The one step that stays human is the import, where connections are bound and consent is given, which is exactly where it belongs.
+There is a second reason, and it has turned out to be the stronger one. Power Automate has no authoring API. An AI agent asked to build a flow cannot build one; the best it can manage is talking a person through the designer click by click, which is miserable at both ends and scales to nothing. A flow that is a text file dissolves that problem: an agent can write it, read it back, diff it, refactor it and compile it. `paxc --decode` turns a flow that is already deployed into source, so the starting point can be what exists rather than nothing. The one step that stays human is the import, where connections are bound and consent is given, which is where it belongs.
 
 Equivalent pax and JSON for initializing a counter:
 
@@ -46,7 +46,7 @@ Triggers are file-based: drop a single `pa/<Name>.trigger.json` next to the sour
 
 ## Install
 
-Every install line below ends with `paxc --install-skill`. That installs the [Claude Code skill](#use-it-from-claude-code) alongside the binary, which is the one step people reliably skipped when it lived further down the page. Drop it if you do not use Claude Code — the CLI itself does not need it.
+Every install line below ends with `paxc --install-skill`. That installs the [Claude Code skill](#use-it-from-claude-code) alongside the binary, which is the one step people reliably skipped when it lived further down the page. Drop it if you do not use Claude Code; the CLI itself does not need it.
 
 ### Debian and Ubuntu
 
@@ -95,7 +95,7 @@ The binaries will be at `target/release/paxc` and `target/release/paxr`.
 
 ## Use it from Claude Code
 
-paxc was built for AI coding agents as much as for people, so the repo ships an official [Claude Code](https://docs.claude.com/en/docs/claude-code) skill under [`skills/paxc/`](skills/paxc/). It teaches an agent the pax grammar, the `pa/` folder file convention (where connector bodies live), the PA accessor and path expressions, and the round-trip decoder — so it authors and maintains flows through paxc rather than routing around it to hand-edit `definition.json`. It also carries a [connector catalog](skills/paxc/connectors.md) of verified `pa/` bodies for the Standard connectors that come up most, which is what lets an agent build a connector flow from a plain-language request instead of starting from somebody's export. Every body in it is placeholdered and checked against a real flow definition by the test suite. The binary installs it:
+paxc was built for AI coding agents as much as for people, so the repo ships an official [Claude Code](https://docs.claude.com/en/docs/claude-code) skill under [`skills/paxc/`](skills/paxc/). It teaches an agent the pax grammar, the `pa/` folder file convention (where connector bodies live), the PA accessor and path expressions, and the round-trip decoder, so it authors and maintains flows through paxc rather than routing around it to hand-edit `definition.json`. It also carries a [connector catalog](skills/paxc/connectors.md) of verified `pa/` bodies for the Standard connectors that come up most, which is what lets an agent build a connector flow from a plain-language request instead of starting from somebody's export. Every body in it is placeholdered and checked against a real flow definition by the test suite. The binary installs it:
 
 ```sh
 paxc --install-skill
@@ -103,7 +103,7 @@ paxc --install-skill
 
 That writes `~/.claude/skills/paxc/` and stamps in the skill's revision, which `paxc -V` also prints, so a later run reports whether the skill has fallen behind the binary rather than leaving you to notice. It is safe to re-run: an unchanged skill reports `already current` and nothing is written. `paxc --uninstall-skill` removes it. Restart Claude Code afterwards, since skills are discovered at session start.
 
-The skill is compiled into the binary, so this works the same however you installed paxc — apt, cargo, or a build from source.
+The skill is compiled into the binary, so this works the same however you installed paxc: apt, cargo, or a build from source.
 
 ## Uninstall
 
